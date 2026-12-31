@@ -17,6 +17,8 @@ It also injects a project-scoped memory block through `systemPrompt.context` and
 
 **No second LLM. No embeddings. No network calls. No telemetry. Zero runtime dependencies.** Semantic judgement stays with the main agent; retrieval is deterministic.
 
+**Why SuperAgent?** No second LLM, deterministic compaction, and lossless recall — [read the differentiator](https://github.com/byjameson/SuperAgent-OpenCode/blob/main/docs/WHY_SUPERAGENT.md).
+
 The full source, benchmarks, and the OpenCode plugin live in the main repository: [byjameson/SuperAgent-OpenCode](https://github.com/byjameson/SuperAgent-OpenCode). This repository is the self-contained DSH plugin package (compiled `dist/` included, no build step needed).
 
 ## Requirements
@@ -30,12 +32,14 @@ The full source, benchmarks, and the OpenCode plugin live in the main repository
 Published on npm as [`superagent-dsh`](https://www.npmjs.com/package/superagent-dsh) and declares a `dsh.bundle` manifest (`cordis.patch.yml`), so it is installable with DSH's package manager:
 
 ```sh
-dsh plugin --profile web add superagent-dsh@0.1.8
+npx superagent-dsh                     # one-command installer
+# or:
+dsh plugin --profile web add superagent-dsh@0.1.9
 ```
 
-(pnpm may resolve `superagent-dsh` without an explicit version to the newest release that is at least 24 hours old; pin `@0.1.8` to install immediately.)
+(pnpm may resolve `superagent-dsh` without an explicit version to the newest release that is at least 24 hours old; pin `@0.1.9` to install immediately.)
 
-The compiled core is synced with SuperAgent v0.2.0. OpenCode-specific features (proactive host compaction, the `/memory` TUI part, context compiler and deterministic compaction replacement) remain in the OpenCode plugin; the DSH adapter provides the same local-first structured memory, lossless SQLite/FTS5 archive, and `memory` / `memory_search` / `history` tools.
+The compiled core is synced with SuperAgent v0.2.8. OpenCode-specific features (proactive host compaction, the `/memory` TUI part, context compiler and deterministic compaction replacement) remain in the OpenCode plugin; the DSH adapter provides the same local-first structured memory, lossless SQLite/FTS5 archive, and `memory` / `memory_search` / `history` tools.
 
 Or install manually from source:
 
@@ -111,7 +115,7 @@ journal + lossless archive (SQLite/FTS5)
 
 - All data is local: SQLite (`memory.db`) under the data directory; no network calls, no telemetry.
 - The archive is lossless by default; set `retention.redactSecrets: true` to redact common secret patterns at ingest.
-- The live database and plain backups are not encrypted; use OS disk encryption for at-rest protection. Encrypted backups are available through the main repository's CLI (`backup --encrypt`).
+- The live database and plain backups are not encrypted; use OS disk encryption for at-rest protection. Encrypted backups are available through the main repository's CLI (`backup --encrypt`). See the [security audit and encryption options](https://github.com/byjameson/SuperAgent-OpenCode/blob/main/docs/SECURITY_AUDIT.md).
 - Memory/tool writes cannot self-assign user/project trust or pin records without grounding in an original user message or archived output.
 
 ## Development / source
