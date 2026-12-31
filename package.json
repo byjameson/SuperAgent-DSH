@@ -1,6 +1,6 @@
 {
   "name": "superagent-dsh",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "description": "SuperAgent for DeepSeek Harness ? unlock your models with local-first structured memory, lossless archive, and memory/history tools (Cordis plugin). A 2027 gift to humanity by G?khan ?ava.",
   "author": "Gökhan Çava <gokhancava@gmail.com>",
   "license": "MIT",

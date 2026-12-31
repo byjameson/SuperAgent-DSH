@@ -34,12 +34,14 @@ Published on npm as [`superagent-dsh`](https://www.npmjs.com/package/superagent-
 ```sh
 npx superagent-dsh                     # one-command installer
 # or:
-dsh plugin --profile web add superagent-dsh@0.1.9
+dsh plugin --profile web add superagent-dsh@0.1.10
 ```
 
-(pnpm may resolve `superagent-dsh` without an explicit version to the newest release that is at least 24 hours old; pin `@0.1.9` to install immediately.)
+(pnpm may resolve `superagent-dsh` without an explicit version to the newest release that is at least 24 hours old; pin `@0.1.10` to install immediately.)
 
-The compiled core is synced with SuperAgent v0.2.8. OpenCode-specific features (proactive host compaction, the `/memory` TUI part, context compiler and deterministic compaction replacement) remain in the OpenCode plugin; the DSH adapter provides the same local-first structured memory, lossless SQLite/FTS5 archive, and `memory` / `memory_search` / `history` tools.
+Validated live on DeepSeek Harness `0.4.0-rc.2` headless with a real model (`deepseek-v4.1-flash-1214` via OpenDesign Go): `memory` stored a project fact and a fresh session recalled it without tools via `systemPrompt.context` (`0` adapter errors). See [`docs/DSH_LIVE_E2E.md`](https://github.com/byjameson/SuperAgent-OpenCode/blob/main/docs/DSH_LIVE_E2E.md). Also verified `dsh plugin --profile web add superagent-dsh@0.1.10` in an isolated profile after installing `pnpm`.
+
+The compiled core is synced with SuperAgent v0.2.9. OpenCode-specific features (proactive host compaction, the `/memory` TUI part, context compiler and deterministic compaction replacement) remain in the OpenCode plugin; the DSH adapter provides the same local-first structured memory, lossless SQLite/FTS5 archive, and `memory` / `memory_search` / `history` tools.
 
 Or install manually from source:
 
