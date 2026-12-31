@@ -21,7 +21,7 @@ The full source, benchmarks, and the OpenCode plugin live in the main repository
 ## Requirements
 
 - Node.js >= 24 for the compiled adapter.
-- DeepSeek Harness (`@deepseek-ai/dsh`). Latest DSH `0.3.0-rc.4` requires Node `^24.22.3 || >=26.13.1`; earlier DSH `0.2.2-rc.5` works on Node >= 24.9.
+- DeepSeek Harness (`@deepseek-ai/dsh`). Tested with DSH `0.4.0-rc.2` (current latest) and `0.1.1-rc.2`. Latest DSH `0.4.0-rc.2` requires Node `^24.22.3 || >=26.13.1`; earlier DSH releases work on Node >= 24.9.
 - The installed DSH profile lives under `$DSH_HOME` (default `~/.dsh`).
 
 ## Install
@@ -29,10 +29,10 @@ The full source, benchmarks, and the OpenCode plugin live in the main repository
 Published on npm as [`superagent-dsh`](https://www.npmjs.com/package/superagent-dsh) and declares a `dsh.bundle` manifest (`cordis.patch.yml`), so it is installable with DSH's package manager:
 
 ```sh
-dsh plugin --profile web add superagent-dsh@0.1.2
+dsh plugin --profile web add superagent-dsh@0.1.3
 ```
 
-(pnpm may resolve `superagent-dsh` without an explicit version to the newest release that is at least 24 hours old; pin `@0.1.2` to install immediately.)
+(pnpm may resolve `superagent-dsh` without an explicit version to the newest release that is at least 24 hours old; pin `@0.1.3` to install immediately.)
 
 The compiled core is synced with SuperAgent v0.2.0. OpenCode-specific features (proactive host compaction, the `/memory` TUI part, context compiler and deterministic compaction replacement) remain in the OpenCode plugin; the DSH adapter provides the same local-first structured memory, lossless SQLite/FTS5 archive, and `memory` / `memory_search` / `history` tools.
 
@@ -96,6 +96,7 @@ journal + lossless archive (SQLite/FTS5)
 ```
 
 - The injected memory block is **project-scoped**; session-scoped records remain accessible through the tools.
+- Only real user prompts are journaled. DSH `0.4+` injects plugin-owned context (workspace instructions, runtime snapshots, catalogs, skills) as user-role messages whose `source.kind` is not `"user"`; those synthetic `<system-reminder>` messages are skipped (legacy events without `source` are filtered by their frame).
 - Tool calls derive project/session from the calling agent/session context.
 - DSH compaction stays native and is not replaced by this adapter yet (unlike the OpenCode plugin's deterministic compaction replacement).
 - Usage accounting and context rewriting are OpenCode-only features; the DSH adapter focuses on durable memory, archive, and recall.
