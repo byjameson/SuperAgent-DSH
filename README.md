@@ -1,0 +1,105 @@
+# SuperAgent-DSH
+
+**A 2027 gift to humanity by Gökhan Çava.**
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Node](https://img.shields.io/badge/node-%3E%3D24-brightgreen.svg)](package.json)
+
+SuperAgent for **DeepSeek Harness** (`@deepseek-ai/dsh`) as a Cordis plugin. It gives DSH agents local-first structured memory, a lossless message/tool-output archive, and deterministic keyword/file recall through three tools:
+
+- `memory` — store and curate facts, decisions, constraints, tasks, and failed attempts with scope, trust/provenance, versions, pinning, dedupe, supersede/invalidate/archive.
+- `memory_search` — full-text search (SQLite FTS5) over stored memory records.
+- `history` — search and retrieve original archived messages and tool outputs losslessly.
+
+It also injects a project-scoped memory block through `systemPrompt.context` and journals user prompts/tool results from `session/event`.
+
+**No second LLM. No embeddings. No network calls. No telemetry. Zero runtime dependencies.** Semantic judgement stays with the main agent; retrieval is deterministic.
+
+The full source, benchmarks, and the OpenCode plugin live in the main repository: [byjameson/SuperAgent](https://github.com/byjameson/SuperAgent). This repository is the self-contained DSH plugin package (compiled `dist/` included, no build step needed).
+
+## Requirements
+
+- Node.js >= 24 for the compiled adapter.
+- DeepSeek Harness (`@deepseek-ai/dsh`). Latest DSH `0.3.0-rc.4` requires Node `^24.22.3 || >=26.13.1`; earlier DSH `0.2.2-rc.5` works on Node >= 24.9.
+- The installed DSH profile lives under `$DSH_HOME` (default `~/.dsh`).
+
+## Install
+
+1. Copy/clone this repository into the shared profile `node_modules` directory:
+
+```powershell
+# Windows (PowerShell)
+git clone https://github.com/byjameson/SuperAgent-DSH "$env:USERPROFILE\.dsh\profiles\node_modules\superagent-dsh"
+```
+
+```sh
+# macOS / Linux
+git clone https://github.com/byjameson/SuperAgent-DSH "$HOME/.dsh/profiles/node_modules/superagent-dsh"
+```
+
+2. Add the Cordis patch row to `$DSH_HOME/profiles/<profile>/cordis.patch.yml`:
+
+```yaml
+- insert:
+    - id: superagent
+      name: superagent-dsh
+      config:
+        # Optional; default is $DSH_HOME/superagent (legacy $DSH_HOME/adaptive-memory is reused if present)
+        # dataDir: "C:\\dsh-memory"
+        # Optional; default is the current working directory
+        # projectDir: "C:\\your\\project"
+```
+
+3. Restart DSH / reload the profile. The `memory`, `memory_search`, and `history` tools should appear in the session.
+
+If your DSH version supports installing local plugin directories (`dsh plugin --profile <profile> add <dir>`), you can point it at the cloned folder instead of copying manually.
+
+## Configuration
+
+The plugin reads the same `config.json` as the OpenCode adapter from `<dataDir>/config.json` (or `ADAPTIVE_MEMORY_CONFIG`). Start from the examples in the main repository: [`examples/config.json`](https://github.com/byjameson/SuperAgent/blob/main/examples/config.json).
+
+Default data directory: `$DSH_HOME/superagent` (an existing legacy `$DSH_HOME/adaptive-memory` directory is reused automatically). Set `dataDir` in the Cordis patch row or `ADAPTIVE_MEMORY_DIR` to override it.
+
+Key options:
+
+| Setting | Default | What it does |
+|---|---|---|
+| `retention.redactSecrets` | `false` (core) | Pattern-based redaction of common API keys/tokens/Bearer headers/private keys/password assignments at archive/memory ingest. |
+| `memoryInjection.taskSelection` | `"focused"` | Injects the current task chain, linked records, goals, guardrails, and keyword/file hits instead of every open task. `"all"` restores the full list. |
+| `memoryInjection.maxTokens` / `maxRecords` | `1500` / `40` | Size cap for the injected project memory block. |
+| `retention.maxToolOutputBytes` | `2000000` | Per-tool-output archive limit (larger outputs are truncated with an explicit note). |
+| `tools.maxResponseChars` / `historyRetrieveMaxChars` | `8000` / `6000` | Caps memory/history tool responses. |
+
+## How it works
+
+```text
+DSH session
+   │  session/event: user/message, tool/result, turn/end
+   ▼
+journal + lossless archive (SQLite/FTS5)
+   │
+   ├─ systemPrompt.context: project-scoped memory block
+   └─ ctx.tools: memory / memory_search / history
+```
+
+- The injected memory block is **project-scoped**; session-scoped records remain accessible through the tools.
+- Tool calls derive project/session from the calling agent/session context.
+- DSH compaction stays native and is not replaced by this adapter yet (unlike the OpenCode plugin's deterministic compaction replacement).
+- Usage accounting and context rewriting are OpenCode-only features; the DSH adapter focuses on durable memory, archive, and recall.
+
+## Privacy and safety
+
+- All data is local: SQLite (`memory.db`) under the data directory; no network calls, no telemetry.
+- The archive is lossless by default; set `retention.redactSecrets: true` to redact common secret patterns at ingest.
+- The live database and plain backups are not encrypted; use OS disk encryption for at-rest protection. Encrypted backups are available through the main repository's CLI (`backup --encrypt`).
+- Memory/tool writes cannot self-assign user/project trust or pin records without grounding in an original user message or archived output.
+
+## Development / source
+
+The plugin source is [`src/adapters/deepseek-harness/`](https://github.com/byjameson/SuperAgent/tree/main/src/adapters/deepseek-harness) in the main repository. This repo contains the compiled `dist/` output so DSH users do not need a build step. To rebuild after changing the adapter, run `npm run build` in the main repo and copy `dist/core/` + `dist/adapters/deepseek-harness/index.js` here.
+
+## License
+
+MIT - see [`LICENSE`](LICENSE).
+
+**SuperAgent-DSH** — a 2027 gift to humanity by [Gökhan Çava](https://github.com/byjameson).

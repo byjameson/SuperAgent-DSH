@@ -1,0 +1,43 @@
+{
+  "name": "superagent-dsh",
+  "version": "0.1.0",
+  "description": "SuperAgent for DeepSeek Harness — local-first structured memory, lossless archive, and memory/history tools (Cordis plugin). A 2027 gift to humanity by Gökhan Çava.",
+  "author": "Gökhan Çava <gokhancava@gmail.com>",
+  "license": "MIT",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "superagent",
+    "ai-agents",
+    "agent-memory",
+    "context-engineering",
+    "sqlite",
+    "llm"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/byjameson/SuperAgent-DSH.git"
+  },
+  "homepage": "https://github.com/byjameson/SuperAgent-DSH#readme",
+  "bugs": {
+    "url": "https://github.com/byjameson/SuperAgent-DSH/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
