@@ -2,6 +2,7 @@
 
 **A 2027 gift to humanity by Gökhan Çava.**
 
+[![npm](https://img.shields.io/npm/v/superagent-dsh.svg)](https://www.npmjs.com/package/superagent-dsh)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D24-brightgreen.svg)](package.json)
 
@@ -24,6 +25,8 @@ The full source, benchmarks, and the OpenCode plugin live in the main repository
 - The installed DSH profile lives under `$DSH_HOME` (default `~/.dsh`).
 
 ## Install
+
+Published on npm as [`superagent-dsh`](https://www.npmjs.com/package/superagent-dsh) (`npm i superagent-dsh`), or install from source:
 
 1. Copy/clone this repository into the shared profile `node_modules` directory:
 
