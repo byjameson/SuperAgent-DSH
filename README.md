@@ -29,10 +29,10 @@ The full source, benchmarks, and the OpenCode plugin live in the main repository
 Published on npm as [`superagent-dsh`](https://www.npmjs.com/package/superagent-dsh) and declares a `dsh.bundle` manifest (`cordis.patch.yml`), so it is installable with DSH's package manager:
 
 ```sh
-dsh plugin --profile web add superagent-dsh@0.1.3
+dsh plugin --profile web add superagent-dsh@0.1.4
 ```
 
-(pnpm may resolve `superagent-dsh` without an explicit version to the newest release that is at least 24 hours old; pin `@0.1.3` to install immediately.)
+(pnpm may resolve `superagent-dsh` without an explicit version to the newest release that is at least 24 hours old; pin `@0.1.4` to install immediately.)
 
 The compiled core is synced with SuperAgent v0.2.0. OpenCode-specific features (proactive host compaction, the `/memory` TUI part, context compiler and deterministic compaction replacement) remain in the OpenCode plugin; the DSH adapter provides the same local-first structured memory, lossless SQLite/FTS5 archive, and `memory` / `memory_search` / `history` tools.
 
@@ -82,6 +82,11 @@ Key options:
 | `memoryInjection.maxTokens` / `maxRecords` | `1500` / `40` | Size cap for the injected project memory block. |
 | `retention.maxToolOutputBytes` | `2000000` | Per-tool-output archive limit (larger outputs are truncated with an explicit note). |
 | `tools.maxResponseChars` / `historyRetrieveMaxChars` | `8000` / `6000` | Caps memory/history tool responses. |
+
+## Compaction and system prompt behavior
+
+- Native DSH compaction is unchanged; this adapter does not hook, replace, or disable it.
+- The host system prompt is not replaced. The project-scoped memory block is added as an extra `systemPrompt.context` section (`<adaptive-memory>`).
 
 ## How it works
 
