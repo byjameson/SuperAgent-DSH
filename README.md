@@ -29,10 +29,12 @@ The full source, benchmarks, and the OpenCode plugin live in the main repository
 Published on npm as [`superagent-dsh`](https://www.npmjs.com/package/superagent-dsh) and declares a `dsh.bundle` manifest (`cordis.patch.yml`), so it is installable with DSH's package manager:
 
 ```sh
-dsh plugin --profile web add superagent-dsh@0.1.1
+dsh plugin --profile web add superagent-dsh@0.1.2
 ```
 
-(pnpm may resolve `superagent-dsh` without an explicit version to the newest release that is at least 24 hours old; pin `@0.1.1` to install immediately.)
+(pnpm may resolve `superagent-dsh` without an explicit version to the newest release that is at least 24 hours old; pin `@0.1.2` to install immediately.)
+
+The compiled core is synced with SuperAgent v0.2.0. OpenCode-specific features (proactive host compaction, the `/memory` TUI part, context compiler and deterministic compaction replacement) remain in the OpenCode plugin; the DSH adapter provides the same local-first structured memory, lossless SQLite/FTS5 archive, and `memory` / `memory_search` / `history` tools.
 
 Or install manually from source:
 
