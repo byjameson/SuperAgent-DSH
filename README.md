@@ -1,6 +1,6 @@
-# SuperAgent-DSH
+﻿# SuperAgent-DSH
 
-**A 2027 gift to humanity by Gökhan Çava.**
+**A 2027 gift to humanity by GÃ¶khan Ã‡ava.**
 
 [![npm](https://img.shields.io/npm/v/superagent-dsh.svg)](https://www.npmjs.com/package/superagent-dsh)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -8,9 +8,9 @@
 
 SuperAgent for **DeepSeek Harness** (`@deepseek-ai/dsh`) as a Cordis plugin. It gives DSH agents local-first structured memory, a lossless message/tool-output archive, and deterministic keyword/file recall through three tools:
 
-- `memory` — store and curate facts, decisions, constraints, tasks, and failed attempts with scope, trust/provenance, versions, pinning, dedupe, supersede/invalidate/archive.
-- `memory_search` — full-text search (SQLite FTS5) over stored memory records.
-- `history` — search and retrieve original archived messages and tool outputs losslessly.
+- `memory` â€” store and curate facts, decisions, constraints, tasks, and failed attempts with scope, trust/provenance, versions, pinning, dedupe, supersede/invalidate/archive.
+- `memory_search` â€” full-text search (SQLite FTS5) over stored memory records.
+- `history` â€” search and retrieve original archived messages and tool outputs losslessly.
 - **Unlock your models with SuperAgent.** Keep long sessions inside your model's context window with local-first memory and a lossless archive. The shared engine powers the OpenCode plugin, where a measured real-provider run recovered requests rejected as too large: baseline 1/4 aborted with `400 context_length_exceeded`; plugin 4/4 with 0 rejections ([measurement](https://github.com/byjameson/SuperAgent-OpenCode/blob/main/docs/BENCHMARK_REJECTION_RECOVERY.md)).
 
 It also injects a project-scoped memory block through `systemPrompt.context` and journals user prompts/tool results from `session/event`.
@@ -30,10 +30,10 @@ The full source, benchmarks, and the OpenCode plugin live in the main repository
 Published on npm as [`superagent-dsh`](https://www.npmjs.com/package/superagent-dsh) and declares a `dsh.bundle` manifest (`cordis.patch.yml`), so it is installable with DSH's package manager:
 
 ```sh
-dsh plugin --profile web add superagent-dsh@0.1.6
+dsh plugin --profile web add superagent-dsh@0.1.7
 ```
 
-(pnpm may resolve `superagent-dsh` without an explicit version to the newest release that is at least 24 hours old; pin `@0.1.6` to install immediately.)
+(pnpm may resolve `superagent-dsh` without an explicit version to the newest release that is at least 24 hours old; pin `@0.1.7` to install immediately.)
 
 The compiled core is synced with SuperAgent v0.2.0. OpenCode-specific features (proactive host compaction, the `/memory` TUI part, context compiler and deterministic compaction replacement) remain in the OpenCode plugin; the DSH adapter provides the same local-first structured memory, lossless SQLite/FTS5 archive, and `memory` / `memory_search` / `history` tools.
 
@@ -93,12 +93,12 @@ Key options:
 
 ```text
 DSH session
-   │  session/event: user/message, tool/result, turn/end
-   ▼
+   â”‚  session/event: user/message, tool/result, turn/end
+   â–¼
 journal + lossless archive (SQLite/FTS5)
-   │
-   ├─ systemPrompt.context: project-scoped memory block
-   └─ ctx.tools: memory / memory_search / history
+   â”‚
+   â”œâ”€ systemPrompt.context: project-scoped memory block
+   â””â”€ ctx.tools: memory / memory_search / history
 ```
 
 - The injected memory block is **project-scoped**; session-scoped records remain accessible through the tools.
@@ -122,4 +122,4 @@ The plugin source is [`src/adapters/deepseek-harness/`](https://github.com/byjam
 
 MIT - see [`LICENSE`](LICENSE).
 
-**SuperAgent-DSH** — a 2027 gift to humanity by [Gökhan Çava](https://github.com/byjameson).
+**SuperAgent-DSH** â€” a 2027 gift to humanity by [GÃ¶khan Ã‡ava](https://github.com/byjameson).
