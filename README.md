@@ -11,12 +11,13 @@ SuperAgent for **DeepSeek Harness** (`@deepseek-ai/dsh`) as a Cordis plugin. It 
 - `memory` — store and curate facts, decisions, constraints, tasks, and failed attempts with scope, trust/provenance, versions, pinning, dedupe, supersede/invalidate/archive.
 - `memory_search` — full-text search (SQLite FTS5) over stored memory records.
 - `history` — search and retrieve original archived messages and tool outputs losslessly.
+- **Unlock your models with SuperAgent.** Keep long sessions inside your model's context window with local-first memory and a lossless archive. The shared engine powers the OpenCode plugin, where a measured real-provider run recovered requests rejected as too large: baseline 1/4 aborted with `400 context_length_exceeded`; plugin 4/4 with 0 rejections ([measurement](https://github.com/byjameson/SuperAgent-OpenCode/blob/main/docs/BENCHMARK_REJECTION_RECOVERY.md)).
 
 It also injects a project-scoped memory block through `systemPrompt.context` and journals user prompts/tool results from `session/event`.
 
 **No second LLM. No embeddings. No network calls. No telemetry. Zero runtime dependencies.** Semantic judgement stays with the main agent; retrieval is deterministic.
 
-The full source, benchmarks, and the OpenCode plugin live in the main repository: [byjameson/SuperAgent](https://github.com/byjameson/SuperAgent). This repository is the self-contained DSH plugin package (compiled `dist/` included, no build step needed).
+The full source, benchmarks, and the OpenCode plugin live in the main repository: [byjameson/SuperAgent-OpenCode](https://github.com/byjameson/SuperAgent-OpenCode). This repository is the self-contained DSH plugin package (compiled `dist/` included, no build step needed).
 
 ## Requirements
 
@@ -29,10 +30,10 @@ The full source, benchmarks, and the OpenCode plugin live in the main repository
 Published on npm as [`superagent-dsh`](https://www.npmjs.com/package/superagent-dsh) and declares a `dsh.bundle` manifest (`cordis.patch.yml`), so it is installable with DSH's package manager:
 
 ```sh
-dsh plugin --profile web add superagent-dsh@0.1.5
+dsh plugin --profile web add superagent-dsh@0.1.6
 ```
 
-(pnpm may resolve `superagent-dsh` without an explicit version to the newest release that is at least 24 hours old; pin `@0.1.5` to install immediately.)
+(pnpm may resolve `superagent-dsh` without an explicit version to the newest release that is at least 24 hours old; pin `@0.1.6` to install immediately.)
 
 The compiled core is synced with SuperAgent v0.2.0. OpenCode-specific features (proactive host compaction, the `/memory` TUI part, context compiler and deterministic compaction replacement) remain in the OpenCode plugin; the DSH adapter provides the same local-first structured memory, lossless SQLite/FTS5 archive, and `memory` / `memory_search` / `history` tools.
 
@@ -69,7 +70,7 @@ If your DSH version supports installing local plugin directories (`dsh plugin --
 
 ## Configuration
 
-The plugin reads the same `config.json` as the OpenCode adapter from `<dataDir>/config.json` (or `ADAPTIVE_MEMORY_CONFIG`). Start from the examples in the main repository: [`examples/config.json`](https://github.com/byjameson/SuperAgent/blob/main/examples/config.json).
+The plugin reads the same `config.json` as the OpenCode adapter from `<dataDir>/config.json` (or `ADAPTIVE_MEMORY_CONFIG`). Start from the examples in the main repository: [`examples/config.json`](https://github.com/byjameson/SuperAgent-OpenCode/blob/main/examples/config.json).
 
 Default data directory: `$DSH_HOME/superagent` (an existing legacy `$DSH_HOME/adaptive-memory` directory is reused automatically). Set `dataDir` in the Cordis patch row or `ADAPTIVE_MEMORY_DIR` to override it.
 
@@ -115,7 +116,7 @@ journal + lossless archive (SQLite/FTS5)
 
 ## Development / source
 
-The plugin source is [`src/adapters/deepseek-harness/`](https://github.com/byjameson/SuperAgent/tree/main/src/adapters/deepseek-harness) in the main repository. This repo contains the compiled `dist/` output so DSH users do not need a build step. To rebuild after changing the adapter, run `npm run build` in the main repo and copy `dist/core/` + `dist/adapters/deepseek-harness/index.js` here.
+The plugin source is [`src/adapters/deepseek-harness/`](https://github.com/byjameson/SuperAgent-OpenCode/tree/main/src/adapters/deepseek-harness) in the main repository. This repo contains the compiled `dist/` output so DSH users do not need a build step. To rebuild after changing the adapter, run `npm run build` in the main repo and copy `dist/core/` + `dist/adapters/deepseek-harness/index.js` here.
 
 ## License
 
