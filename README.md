@@ -26,7 +26,15 @@ The full source, benchmarks, and the OpenCode plugin live in the main repository
 
 ## Install
 
-Published on npm as [`superagent-dsh`](https://www.npmjs.com/package/superagent-dsh) (`npm i superagent-dsh`), or install from source:
+Published on npm as [`superagent-dsh`](https://www.npmjs.com/package/superagent-dsh) and declares a `dsh.bundle` manifest (`cordis.patch.yml`), so it is installable with DSH's package manager:
+
+```sh
+dsh plugin --profile web add superagent-dsh@0.1.1
+```
+
+(pnpm may resolve `superagent-dsh` without an explicit version to the newest release that is at least 24 hours old; pin `@0.1.1` to install immediately.)
+
+Or install manually from source:
 
 1. Copy/clone this repository into the shared profile `node_modules` directory:
 
