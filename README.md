@@ -1,4 +1,4 @@
-﻿# SuperAgent-DSH
+# SuperAgent-DSH
 
 **A 2027 gift to humanity by Gökhan Çava.**
 
@@ -42,7 +42,7 @@ Published on npm as [`superagent-dsh`](https://www.npmjs.com/package/superagent-
 ```sh
 npx superagent-dsh                     # one-command installer
 # or:
-dsh plugin --profile web add superagent-dsh@0.1.12
+dsh plugin --profile web add superagent-dsh@0.1.11
 ```
 
 (pnpm may resolve `superagent-dsh` without an explicit version to the newest release that is at least 24 hours old; pin `@0.1.12` to install immediately.)
