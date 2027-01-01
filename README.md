@@ -1,6 +1,6 @@
 ﻿# SuperAgent-DSH
 
-**A 2027 gift to humanity by GÃ¶khan Ã‡ava.**
+**A 2027 gift to humanity by Gökhan Çava.**
 
 [![npm](https://img.shields.io/npm/v/superagent-dsh.svg)](https://www.npmjs.com/package/superagent-dsh)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -14,9 +14,9 @@
 
 SuperAgent for **DeepSeek Harness** (`@deepseek-ai/dsh`) as a Cordis plugin. It gives DSH agents local-first structured memory, a lossless message/tool-output archive, and deterministic keyword/file recall through three tools:
 
-- `memory` â€” store and curate facts, decisions, constraints, tasks, and failed attempts with scope, trust/provenance, versions, pinning, dedupe, supersede/invalidate/archive.
-- `memory_search` â€” full-text search (SQLite FTS5) over stored memory records.
-- `history` â€” search and retrieve original archived messages and tool outputs losslessly.
+- `memory` — store and curate facts, decisions, constraints, tasks, and failed attempts with scope, trust/provenance, versions, pinning, dedupe, supersede/invalidate/archive.
+- `memory_search` — full-text search (SQLite FTS5) over stored memory records.
+- `history` — search and retrieve original archived messages and tool outputs losslessly.
 - **Unlock your models with SuperAgent.** Keep long sessions inside your model's context window with local-first memory and a lossless archive. On OpenCode, a real-provider run recovered requests rejected as too large: baseline 1/4 aborted with `400 context_length_exceeded`; plugin 4/4 with 0 rejections ([measurement](https://github.com/byjameson/SuperAgent-OpenCode/blob/main/docs/BENCHMARK_REJECTION_RECOVERY.md)). On DSH 0.4 headless, baseline stock DSH had 2 provider rejections (3/4 checks, peak 62,269 chars); SuperAgent-DSH had 0 rejections (4/4 checks, peak 32,948 chars) and recovered `RED-9042` via `history` ([measurement](https://github.com/byjameson/SuperAgent-OpenCode/blob/main/docs/BENCHMARK_DSH_REJECTION_RECOVERY.md)).
 
 It also injects a project-scoped memory block through `systemPrompt.context` and journals user prompts/tool results from `session/event`.
@@ -42,12 +42,12 @@ Published on npm as [`superagent-dsh`](https://www.npmjs.com/package/superagent-
 ```sh
 npx superagent-dsh                     # one-command installer
 # or:
-dsh plugin --profile web add superagent-dsh@0.1.11
+dsh plugin --profile web add superagent-dsh@0.1.12
 ```
 
-(pnpm may resolve `superagent-dsh` without an explicit version to the newest release that is at least 24 hours old; pin `@0.1.11` to install immediately.)
+(pnpm may resolve `superagent-dsh` without an explicit version to the newest release that is at least 24 hours old; pin `@0.1.12` to install immediately.)
 
-Validated live on DeepSeek Harness `0.4.0-rc.2` headless with a real model (`deepseek-v4.1-flash-1214` via OpenDesign Go): `memory` stored a project fact, a fresh session recalled it without tools via `systemPrompt.context`, and a 22k-char tool output was compressed to an archive note by `tools/post-execute` with the full original archived (`0` adapter errors). See [`docs/DSH_LIVE_E2E.md`](https://github.com/byjameson/SuperAgent-OpenCode/blob/main/docs/DSH_LIVE_E2E.md). Also verified `dsh plugin --profile web add superagent-dsh@0.1.11` in an isolated profile after installing `pnpm`.
+Validated live on DeepSeek Harness `0.4.0-rc.2` headless with a real model (`deepseek-v4.1-flash-1214` via OpenDesign Go): `memory` stored a project fact, a fresh session recalled it without tools via `systemPrompt.context`, and a 22k-char tool output was compressed to an archive note by `tools/post-execute` with the full original archived (`0` adapter errors). See [`docs/DSH_LIVE_E2E.md`](https://github.com/byjameson/SuperAgent-OpenCode/blob/main/docs/DSH_LIVE_E2E.md). Also verified `dsh plugin --profile web add superagent-dsh@0.1.11` in an isolated profile after installing `pnpm` (0.1.12 is a metadata/README encoding fix on top of 0.1.11).
 
 **Rejected-request recovery A/B (2027-01-01):** with a simulated 42,000-char provider cap, three ~26 KB reads, then file deletion and a recovery turn — stock DSH (native overflow recovery) hit **2 provider rejections** (peak 62,269 chars), passed **3/4** checks and could not recover the deleted detail; SuperAgent-DSH had **0 rejections** (peak 32,948 chars), passed **4/4**, and recovered `RED-9042` through `history`. Details: [`BENCHMARK_DSH_REJECTION_RECOVERY.md`](https://github.com/byjameson/SuperAgent-OpenCode/blob/main/docs/BENCHMARK_DSH_REJECTION_RECOVERY.md).
 
@@ -153,4 +153,4 @@ Donations fund development time, compute, and maintenance. They do not buy influ
 
 MIT - see [`LICENSE`](LICENSE).
 
-**SuperAgent-DSH** â€” a 2027 gift to humanity by [GÃ¶khan Ã‡ava](https://github.com/byjameson).
+**SuperAgent-DSH** — a 2027 gift to humanity by [Gökhan Çava](https://github.com/byjameson).
