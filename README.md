@@ -42,10 +42,10 @@ Published on npm as [`superagent-dsh`](https://www.npmjs.com/package/superagent-
 ```sh
 npx superagent-dsh                     # one-command installer
 # or:
-dsh plugin --profile web add superagent-dsh@0.1.11
+dsh plugin --profile web add superagent-dsh@0.1.12
 ```
 
-(pnpm may resolve `superagent-dsh` without an explicit version to the newest release that is at least 24 hours old; pin `@0.1.11` to install immediately. `0.1.12` is prepared as a metadata/README encoding fix and will be published next.)
+(pnpm may resolve `superagent-dsh` without an explicit version to the newest release that is at least 24 hours old; pin `@0.1.12` to install immediately.)
 
 Validated live on DeepSeek Harness `0.4.0-rc.2` headless with a real model (`deepseek-v4.1-flash-1214` via OpenDesign Go): `memory` stored a project fact, a fresh session recalled it without tools via `systemPrompt.context`, and a 22k-char tool output was compressed to an archive note by `tools/post-execute` with the full original archived (`0` adapter errors). See [`docs/DSH_LIVE_E2E.md`](https://github.com/byjameson/SuperAgent-OpenCode/blob/main/docs/DSH_LIVE_E2E.md). Also verified `dsh plugin --profile web add superagent-dsh@0.1.11` in an isolated profile after installing `pnpm` (the next release, `0.1.12`, is a metadata/README encoding fix on top of 0.1.11).
 
