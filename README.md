@@ -6,6 +6,10 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D24-brightgreen.svg)](package.json)
 
+![SuperAgent 10-second rejected-request recovery demo](https://raw.githubusercontent.com/byjameson/SuperAgent-OpenCode/main/docs/demo-rejection-recovery.svg)
+
+**Primary SuperAgent plugin for DeepSeek Harness** — one of the two first-class primary platforms (alongside OpenCode). Same local-first engine, same lossless archive, same 0-rejection tests.
+
 **Listed in the [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) catalog (category: memory)** — the DSH plugin market index. Entry: [`byjameson__SuperAgent-DSH.yml`](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/blob/main/data/plugins/byjameson__SuperAgent-DSH.yml).
 
 SuperAgent for **DeepSeek Harness** (`@deepseek-ai/dsh`) as a Cordis plugin. It gives DSH agents local-first structured memory, a lossless message/tool-output archive, and deterministic keyword/file recall through three tools:
@@ -13,7 +17,7 @@ SuperAgent for **DeepSeek Harness** (`@deepseek-ai/dsh`) as a Cordis plugin. It 
 - `memory` â€” store and curate facts, decisions, constraints, tasks, and failed attempts with scope, trust/provenance, versions, pinning, dedupe, supersede/invalidate/archive.
 - `memory_search` â€” full-text search (SQLite FTS5) over stored memory records.
 - `history` â€” search and retrieve original archived messages and tool outputs losslessly.
-- **Unlock your models with SuperAgent.** Keep long sessions inside your model's context window with local-first memory and a lossless archive. The shared engine powers the OpenCode plugin, where a measured real-provider run recovered requests rejected as too large: baseline 1/4 aborted with `400 context_length_exceeded`; plugin 4/4 with 0 rejections ([measurement](https://github.com/byjameson/SuperAgent-OpenCode/blob/main/docs/BENCHMARK_REJECTION_RECOVERY.md)).
+- **Unlock your models with SuperAgent.** Keep long sessions inside your model's context window with local-first memory and a lossless archive. On OpenCode, a real-provider run recovered requests rejected as too large: baseline 1/4 aborted with `400 context_length_exceeded`; plugin 4/4 with 0 rejections ([measurement](https://github.com/byjameson/SuperAgent-OpenCode/blob/main/docs/BENCHMARK_REJECTION_RECOVERY.md)). On DSH 0.4 headless, baseline stock DSH had 2 provider rejections (3/4 checks, peak 62,269 chars); SuperAgent-DSH had 0 rejections (4/4 checks, peak 32,948 chars) and recovered `RED-9042` via `history` ([measurement](https://github.com/byjameson/SuperAgent-OpenCode/blob/main/docs/BENCHMARK_DSH_REJECTION_RECOVERY.md)).
 
 It also injects a project-scoped memory block through `systemPrompt.context` and journals user prompts/tool results from `session/event`.
 
@@ -22,6 +26,8 @@ It also injects a project-scoped memory block through `systemPrompt.context` and
 **Why SuperAgent?** No second LLM, deterministic compaction, and lossless recall — [read the differentiator](https://github.com/byjameson/SuperAgent-OpenCode/blob/main/docs/WHY_SUPERAGENT.md).
 
 The full source, benchmarks, and the OpenCode plugin live in the main repository: [byjameson/SuperAgent-OpenCode](https://github.com/byjameson/SuperAgent-OpenCode). This repository is the self-contained DSH plugin package (compiled `dist/` included, no build step needed).
+
+**Early user?** Please share a real DSH session or bug report via the [usage report template](https://github.com/byjameson/SuperAgent-OpenCode/issues/new?template=usage_report.yml) — it directly shapes the roadmap and becomes public evidence for the project.
 
 ## Requirements
 
