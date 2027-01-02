@@ -77,6 +77,60 @@ export class MemoryEngine {
     close() {
         this.db.close();
     }
+    /**
+     * One-time legacy project-id adoption for case-sensitive upgrades: if the old
+     * lowercased-path id has data and the new case-preserved id has none, move all
+     * project-scoped rows to the new id. Returns true when rows were migrated.
+     */
+    adoptLegacyProjectId(legacyId, currentId) {
+        if (!legacyId || !currentId || legacyId === currentId)
+            return false;
+        const tables = [
+            "sessions",
+            "messages",
+            "archived_messages",
+            "archived_messages_fts",
+            "tool_outputs",
+            "tool_outputs_fts",
+            "memories",
+            "memories_fts",
+            "memory_issues",
+            "checkpoints",
+            "file_states",
+            "memory_file_refs",
+            "metric_events",
+        ];
+        const hasRows = (id) => {
+            for (const table of tables) {
+                try {
+                    if (this.db.get(`SELECT 1 c FROM ${table} WHERE project_id = ? LIMIT 1`, id))
+                        return true;
+                }
+                catch {
+                    // ignore virtual-table quirks
+                }
+            }
+            return false;
+        };
+        if (!hasRows(legacyId) || hasRows(currentId))
+            return false;
+        this.db.tx(() => {
+            for (const table of tables) {
+                try {
+                    if (table === "file_states") {
+                        this.db.run("UPDATE OR REPLACE file_states SET project_id = ? WHERE project_id = ?", currentId, legacyId);
+                    }
+                    else {
+                        this.db.run(`UPDATE ${table} SET project_id = ? WHERE project_id = ?`, currentId, legacyId);
+                    }
+                }
+                catch {
+                    // best-effort per table
+                }
+            }
+        });
+        return true;
+    }
     backup(destination) {
         const target = resolve(destination);
         const tmp = `${target}.tmp-${process.pid}-${Date.now()}`;
@@ -338,6 +392,10 @@ export class MemoryEngine {
             }
             if (op.op === "supersede" && !visibleRecord(raw.oldId)) {
                 deny("supersede", raw.oldId);
+                continue;
+            }
+            if (op.op === "supersede" && raw.newId !== undefined && !visibleRecord(raw.newId)) {
+                deny("supersede", raw.newId);
                 continue;
             }
             if (op.op === "insert" || op.op === "write" || (op.op === "supersede" && raw.record)) {

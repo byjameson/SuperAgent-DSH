@@ -37,8 +37,8 @@ export class CheckpointManager {
         const statuses = allStatuses
             ? ["active", "unresolved", "archived", "superseded", "invalidated"]
             : ["active", "unresolved"];
-        const projectAndGlobal = this.store.list({ projectId, sessionId: null, statuses }, { limit: 5000 });
-        const branchLocal = this.store.list({ projectId, sessionId, branchId, scope: "session", statuses }, { limit: 5000 });
+        const projectAndGlobal = this.store.listAll({ projectId, sessionId: null, statuses }, { limit: 5000 });
+        const branchLocal = this.store.listAll({ projectId, sessionId, branchId, scope: "session", statuses }, { limit: 5000 });
         const map = new Map();
         for (const r of [...projectAndGlobal, ...branchLocal]) {
             if (r.scope === "project" || r.scope === "global" || (r.scope === "session" && r.branchId === branchId))
@@ -189,7 +189,7 @@ export class CheckpointManager {
                 }
             }
             if (!oldRecords) {
-                oldRecords = this.store.list({ projectId: input.projectId, sessionId: input.fromSessionId, branchId: oldBranch, scope: "session", statuses: ["active", "unresolved"] }, { limit: 5000 });
+                oldRecords = this.store.listAll({ projectId: input.projectId, sessionId: input.fromSessionId, branchId: oldBranch, scope: "session", statuses: ["active", "unresolved"] }, { limit: 5000 });
                 if (boundaryMessageId && boundarySeq !== null) {
                     const before = boundaryType !== "through" && boundaryType !== "after";
                     oldRecords = oldRecords.filter((r) => {

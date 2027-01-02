@@ -48,8 +48,8 @@ export class MemoryToolService {
     }
     sliceSourceText(text, opts) {
         const lines = text.split(/\r?\n/);
-        const rawStart = Number(opts.lineStart);
-        const rawEnd = Number(opts.lineEnd);
+        const rawStart = opts.lineStart == null ? NaN : Number(opts.lineStart);
+        const rawEnd = opts.lineEnd == null ? NaN : Number(opts.lineEnd);
         const start = Number.isFinite(rawStart) && rawStart > 0 ? Math.max(1, Math.floor(rawStart)) : 1;
         const end = Number.isFinite(rawEnd) ? Math.min(lines.length, Math.floor(rawEnd)) : lines.length;
         let sliced = end < start || start > lines.length ? "" : lines.slice(start - 1, end).join("\n");

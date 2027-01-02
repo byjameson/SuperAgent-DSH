@@ -110,8 +110,8 @@ export class ArchiveStore {
         if (!record)
             return undefined;
         const lines = record.content.split(/\r?\n/);
-        const rawStart = Number(opts?.lineStart);
-        const rawEnd = Number(opts?.lineEnd);
+        const rawStart = opts?.lineStart == null ? NaN : Number(opts.lineStart);
+        const rawEnd = opts?.lineEnd == null ? NaN : Number(opts.lineEnd);
         const start = Number.isFinite(rawStart) && rawStart > 0 ? Math.max(1, Math.floor(rawStart)) : 1;
         const end = Number.isFinite(rawEnd) ? Math.min(lines.length, Math.floor(rawEnd)) : lines.length;
         let text = end < start || start > lines.length || end < 1 ? "" : lines.slice(start - 1, end).join("\n");

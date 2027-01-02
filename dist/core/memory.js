@@ -429,6 +429,14 @@ export class MemoryStore {
             .all(`SELECT m.* FROM memories m ${f.sql} ORDER BY m.pinned DESC, m.importance DESC, m.updated_at DESC, m.id ASC LIMIT ? OFFSET ?`, ...f.params, limit, offset)
             .map(rowToRecord);
     }
+    /** Internal uncapped-by-500 listing for snapshots/verification/fork (hard safety cap 5000). */
+    listAll(filter, opts) {
+        const f = this.buildFilter(filter, { includeArchived: opts?.includeArchived });
+        const limit = Math.max(1, Math.min(5000, opts?.limit ?? 5000));
+        return this.db
+            .all(`SELECT m.* FROM memories m ${f.sql} ORDER BY m.pinned DESC, m.importance DESC, m.updated_at DESC, m.id ASC LIMIT ?`, ...f.params, limit)
+            .map(rowToRecord);
+    }
     countActive(filter) {
         const f = this.buildFilter(filter);
         const row = this.db.get(`SELECT COUNT(*) c FROM memories m ${f.sql}`, ...f.params);

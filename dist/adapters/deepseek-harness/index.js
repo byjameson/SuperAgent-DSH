@@ -192,8 +192,7 @@ export function apply(ctx, rawConfig = {}) {
     const configPath = config.configPath || process.env.ADAPTIVE_MEMORY_CONFIG || undefined;
     const projectDir = resolve(config.projectDir || process.env.ADAPTIVE_MEMORY_PROJECT_DIR || process.cwd());
     const explicitProjectId = typeof config.projectId === "string" && config.projectId.trim() ? config.projectId.trim() : null;
-    const projectIdFor = (cwd) => explicitProjectId ?? dshProjectId(cwd ? resolve(cwd) : projectDir);
-    const projectId = projectIdFor(projectDir);
+    const rawProjectIdFor = (cwd) => explicitProjectId ?? dshProjectId(cwd ? resolve(cwd) : projectDir);
     let engine;
     try {
         engine = new MemoryEngine({ dataDir, configPath });
@@ -211,6 +210,25 @@ export function apply(ctx, rawConfig = {}) {
         return;
     }
     const activeEngine = engine;
+    const legacyProjectIdFor = (cwd) => {
+        if (explicitProjectId)
+            return explicitProjectId;
+        const normalized = (cwd ? resolve(cwd) : projectDir).replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
+        return `dir_${sha256(normalized).slice(0, 16)}`;
+    };
+    const projectIdFor = (cwd) => {
+        const id = rawProjectIdFor(cwd);
+        if (process.platform !== "win32" && process.platform !== "darwin") {
+            try {
+                activeEngine.adoptLegacyProjectId(legacyProjectIdFor(cwd), id);
+            }
+            catch {
+                // best-effort migration
+            }
+        }
+        return id;
+    };
+    const projectId = projectIdFor(projectDir);
     const service = new MemoryToolService(activeEngine);
     const loopGuard = new LoopGuardStore(activeEngine.db, activeEngine.cfg.loopGuard);
     const fallback = { projectDir, projectId, projectIdFor };

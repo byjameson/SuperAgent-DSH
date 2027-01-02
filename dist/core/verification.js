@@ -78,7 +78,7 @@ export class VerificationEngine {
                 }
             }
         }
-        const active = this.store.list({ projectId, statuses: ["active"] }, { limit: 2000 });
+        const active = this.store.listAll({ projectId, statuses: ["active"] }, { limit: 2000 });
         // 1) missing source references
         for (const rec of active) {
             if (!rec.sourceMessageId)

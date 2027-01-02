@@ -88,6 +88,12 @@ export declare class MemoryEngine {
     private readonly now;
     constructor(options?: EngineOptions);
     close(): void;
+    /**
+     * One-time legacy project-id adoption for case-sensitive upgrades: if the old
+     * lowercased-path id has data and the new case-preserved id has none, move all
+     * project-scoped rows to the new id. Returns true when rows were migrated.
+     */
+    adoptLegacyProjectId(legacyId: string, currentId: string): boolean;
     backup(destination: string): void;
     journalMessage(input: JournalInput): {
         message: JournalMessage;

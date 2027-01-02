@@ -104,6 +104,11 @@ export declare class MemoryStore {
         offset?: number;
         includeArchived?: boolean;
     }): MemoryRecord[];
+    /** Internal uncapped-by-500 listing for snapshots/verification/fork (hard safety cap 5000). */
+    listAll(filter: MemorySearchFilter, opts?: {
+        includeArchived?: boolean;
+        limit?: number;
+    }): MemoryRecord[];
     countActive(filter: MemorySearchFilter): number;
     /**
      * Batch mutations executed in a single transaction. Used by the batch memory
