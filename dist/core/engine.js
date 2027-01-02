@@ -26,6 +26,7 @@ function isTrustedForPin(trust) {
 export class MemoryEngine {
     cfg;
     db;
+    legacyProjectCheckCache = new Set();
     journal;
     archive;
     memory;
@@ -85,6 +86,10 @@ export class MemoryEngine {
     adoptLegacyProjectId(legacyId, currentId) {
         if (!legacyId || !currentId || legacyId === currentId)
             return false;
+        const cacheKey = `${legacyId}>${currentId}`;
+        if (this.legacyProjectCheckCache.has(cacheKey))
+            return false;
+        this.legacyProjectCheckCache.add(cacheKey);
         const tables = [
             "sessions",
             "messages",
@@ -126,6 +131,19 @@ export class MemoryEngine {
                 }
                 catch {
                     // best-effort per table
+                }
+            }
+            for (const prefix of ["late_attach_bootstrap:", "empty_memory_onboarding:"]) {
+                const oldPrefix = `${prefix}${legacyId}:`;
+                const newPrefix = `${prefix}${currentId}:`;
+                try {
+                    const rows = this.db.all("SELECT key FROM meta WHERE key LIKE ?", `${oldPrefix}%`);
+                    for (const row of rows) {
+                        this.db.run("UPDATE OR REPLACE meta SET key = ? WHERE key = ?", `${newPrefix}${row.key.slice(oldPrefix.length)}`, row.key);
+                    }
+                }
+                catch {
+                    // best-effort meta migration
                 }
             }
         });
@@ -324,7 +342,7 @@ export class MemoryEngine {
                     deny("repair", raw.id);
                     continue;
                 }
-                let repairOp = raw;
+                const repairOp = raw;
                 const supersedeTarget = repairOp.patch && typeof repairOp.patch === "object"
                     ? repairOp.patch.supersededBy
                     : undefined;
@@ -332,17 +350,7 @@ export class MemoryEngine {
                     results.push({ ok: false, op: "repair", id: repairOp.id, error: "supersede target not found in this session/project" });
                     continue;
                 }
-                if (repairOp.patch && typeof repairOp.patch === "object" && "fileRefs" in repairOp.patch) {
-                    const patch = { ...repairOp.patch };
-                    patch.fileRefs = this.resolveAndTrackFileRefs(context.projectId, patch.fileRefs, projectDir);
-                    repairOp = { ...repairOp, patch: patch };
-                }
-                if (repairOp.newRecord && typeof repairOp.newRecord === "object" && "fileRefs" in repairOp.newRecord) {
-                    const newRecord = { ...repairOp.newRecord };
-                    newRecord.fileRefs = this.resolveAndTrackFileRefs(context.projectId, newRecord.fileRefs, projectDir);
-                    repairOp = { ...repairOp, newRecord };
-                }
-                const r = this.repair(context.projectId, [repairOp], context.actor, context.sessionId ?? null);
+                const r = this.repair(context.projectId, [repairOp], context.actor, context.sessionId ?? null, context.branchId, projectDir);
                 const first = r[0];
                 results.push({ ok: first?.ok ?? false, op: "repair", id: first?.id, record: first?.recordId ? this.memory.get(first.recordId) : undefined, error: first?.error });
                 continue;
@@ -644,8 +652,22 @@ export class MemoryEngine {
     verify(projectId) {
         return this.verification.verify(projectId);
     }
-    repair(projectId, ops, actor = "model", sessionId = null) {
-        return this.verification.repair(projectId, ops, actor, sessionId);
+    repair(projectId, ops, actor = "model", sessionId = null, branchId, projectDir) {
+        const prepared = ops.map((op) => {
+            let next = op;
+            if (op.patch && typeof op.patch === "object" && "fileRefs" in op.patch) {
+                const patch = { ...op.patch };
+                patch.fileRefs = this.resolveAndTrackFileRefs(projectId, patch.fileRefs, projectDir);
+                next = { ...next, patch: patch };
+            }
+            if (op.newRecord && typeof op.newRecord === "object" && "fileRefs" in op.newRecord) {
+                const newRecord = { ...op.newRecord };
+                newRecord.fileRefs = this.resolveAndTrackFileRefs(projectId, newRecord.fileRefs, projectDir);
+                next = { ...next, newRecord };
+            }
+            return next;
+        });
+        return this.verification.repair(projectId, prepared, actor, sessionId, branchId);
     }
     // ---------------------------------------------------------------- environment
     trackFile(projectId, path) {

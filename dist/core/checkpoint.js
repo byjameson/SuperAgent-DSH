@@ -159,11 +159,15 @@ export class CheckpointManager {
             const boundaryType = String(input.boundary?.type ?? "").toLowerCase();
             let boundarySeq = null;
             let boundaryReceivedAt = null;
+            let nextMessageReceivedAt = null;
             if (boundaryMessageId) {
                 const jm = this.db.get("SELECT seq, session_id, received_at FROM messages WHERE message_id = ?", boundaryMessageId);
                 if (jm && jm.session_id === input.fromSessionId) {
                     boundarySeq = jm.seq;
                     boundaryReceivedAt = jm.received_at;
+                    const next = this.db.get("SELECT received_at FROM messages WHERE session_id = ? AND seq > ? ORDER BY seq ASC LIMIT 1", input.fromSessionId, boundarySeq);
+                    if (next)
+                        nextMessageReceivedAt = next.received_at;
                 }
             }
             let oldRecords = null;
@@ -172,14 +176,15 @@ export class CheckpointManager {
                 const checkpoints = this.list(input.fromSessionId);
                 let chosen;
                 if (boundaryType === "through" || boundaryType === "after") {
-                    // State after the boundary prompt == snapshot taken before the next prompt.
+                    // State after the boundary prompt == snapshot taken before its immediate next prompt.
                     if (boundarySeq !== null)
-                        chosen = checkpoints.find((c) => c.seq !== null && c.seq > boundarySeq);
+                        chosen = checkpoints.find((c) => c.seq === boundarySeq + 1);
                 }
                 else {
+                    // State before the boundary prompt == snapshot taken at that exact prompt.
                     chosen = [...checkpoints].reverse().find((c) => c.messageId === boundaryMessageId);
                     if (!chosen && boundarySeq !== null)
-                        chosen = [...checkpoints].reverse().find((c) => c.seq !== null && c.seq <= boundarySeq);
+                        chosen = [...checkpoints].reverse().find((c) => c.seq === boundarySeq);
                 }
                 if (chosen) {
                     const snapshot = chosen.memorySnapshot;
@@ -195,10 +200,11 @@ export class CheckpointManager {
                     oldRecords = oldRecords.filter((r) => {
                         if (r.originSeq !== null)
                             return before ? r.originSeq < boundarySeq : r.originSeq <= boundarySeq;
-                        if (!before || boundaryReceivedAt === null)
-                            return !before;
-                        // originSeq-less records (direct API/import) created after the boundary message must not leak.
-                        return r.createdAt < boundaryReceivedAt;
+                        // originSeq-less records (direct API/import) use message timestamps as the boundary.
+                        if (before)
+                            return boundaryReceivedAt !== null && r.createdAt < boundaryReceivedAt;
+                        const upper = nextMessageReceivedAt ?? boundaryReceivedAt;
+                        return upper === null || r.createdAt < upper;
                     });
                 }
             }

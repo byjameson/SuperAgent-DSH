@@ -219,11 +219,16 @@ export function apply(ctx, rawConfig = {}) {
     const projectIdFor = (cwd) => {
         const id = rawProjectIdFor(cwd);
         if (process.platform !== "win32" && process.platform !== "darwin") {
-            try {
-                activeEngine.adoptLegacyProjectId(legacyProjectIdFor(cwd), id);
-            }
-            catch {
-                // best-effort migration
+            const normalizedPath = (cwd ? resolve(cwd) : projectDir).replace(/\\/g, "/").replace(/\/+$/, "");
+            const lowerPath = normalizedPath.toLowerCase();
+            const caseVariantExists = lowerPath !== normalizedPath && existsSync(lowerPath);
+            if (!caseVariantExists) {
+                try {
+                    activeEngine.adoptLegacyProjectId(legacyProjectIdFor(cwd), id);
+                }
+                catch {
+                    // best-effort migration
+                }
             }
         }
         return id;
@@ -458,7 +463,8 @@ export function apply(ctx, rawConfig = {}) {
                 toolNamesByCall.delete(key);
                 if (!activeEngine.cfg.retention.archiveMessages)
                     return;
-                if (isProtectedToolName(toolName, activeEngine.cfg.context.protectedToolOutputs ?? []))
+                const protectedByConfig = isProtectedToolName(toolName, activeEngine.cfg.context.protectedToolOutputs ?? []);
+                if (isProtectedToolName(toolName, ["history"]) && protectedByConfig)
                     return;
                 const id = `out_${sha256(`${sessionId}|${callId}`).slice(0, 20)}`;
                 if (!activeEngine.archive.findToolOutputByCallId(sessionId, callId)) {

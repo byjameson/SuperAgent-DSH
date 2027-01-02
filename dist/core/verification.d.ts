@@ -2,7 +2,7 @@ import type { EngineConfig } from "./config.ts";
 import type { Db } from "./db.ts";
 import type { EnvironmentTracker } from "./environment.ts";
 import type { ArchiveStore } from "./archive.ts";
-import type { MemoryStore } from "./memory.ts";
+import { type MemoryStore } from "./memory.ts";
 import type { MemoryIssue } from "./types.ts";
 export interface VerifyResult {
     newIssues: number;
@@ -54,5 +54,5 @@ export declare class VerificationEngine {
      */
     verify(projectId: string): VerifyResult;
     countRepairs(memoryId: string): number;
-    repair(projectId: string, ops: RepairOp[], changedBy?: "model" | "user" | "system" | "adapter" | "tool", sessionId?: string | null): RepairResult[];
+    repair(projectId: string, ops: RepairOp[], changedBy?: "model" | "user" | "system" | "adapter" | "tool", sessionId?: string | null, branchId?: string): RepairResult[];
 }

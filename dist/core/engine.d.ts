@@ -76,6 +76,7 @@ export interface PendingForInjection {
 export declare class MemoryEngine {
     readonly cfg: EngineConfig;
     readonly db: Db;
+    private readonly legacyProjectCheckCache;
     readonly journal: MessageJournal;
     readonly archive: ArchiveStore;
     readonly memory: MemoryStore;
@@ -142,7 +143,7 @@ export declare class MemoryEngine {
     }): CostBreakdown;
     stats(filter?: MetricsFilter): MetricsStats;
     verify(projectId: string): VerifyResult;
-    repair(projectId: string, ops: RepairOp[], actor?: "model" | "user" | "system" | "adapter" | "tool", sessionId?: string | null): RepairResult[];
+    repair(projectId: string, ops: RepairOp[], actor?: "model" | "user" | "system" | "adapter" | "tool", sessionId?: string | null, branchId?: string, projectDir?: string): RepairResult[];
     trackFile(projectId: string, path: string): FileState | undefined;
     revalidateEnvironment(projectId: string): RevalidationResult;
     /** Resolves the original source of a memory record (conversation message, tool output, or file). */

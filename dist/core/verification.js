@@ -1,4 +1,5 @@
 import { newId } from "./ids.js";
+import { isMemoryVisible } from "./memory.js";
 function rowToIssue(row) {
     return {
         id: row.id,
@@ -157,7 +158,7 @@ export class VerificationEngine {
         }
         return count;
     }
-    repair(projectId, ops, changedBy = "model", sessionId = null) {
+    repair(projectId, ops, changedBy = "model", sessionId = null, branchId) {
         const results = [];
         for (const inputOp of ops) {
             let op = inputOp;
@@ -166,6 +167,24 @@ export class VerificationEngine {
                 if (!rec || rec.projectId !== projectId) {
                     results.push({ ok: false, id: op.id, action: op.action, error: "memory not found" });
                     continue;
+                }
+                if ((changedBy === "model" || changedBy === "tool") &&
+                    op.action === "supersede" &&
+                    op.patch &&
+                    typeof op.patch === "object" &&
+                    typeof op.patch.supersededBy === "string" &&
+                    op.patch.supersededBy) {
+                    const targetId = op.patch.supersededBy;
+                    const target = this.store.get(targetId);
+                    if (!target || target.projectId !== projectId) {
+                        results.push({ ok: false, id: op.id, action: op.action, error: "supersede target not found in this project" });
+                        continue;
+                    }
+                    const visibility = { projectId, sessionId: sessionId ?? null, branchId: branchId ?? (sessionId ?? undefined) };
+                    if (!isMemoryVisible(target, visibility)) {
+                        results.push({ ok: false, id: op.id, action: op.action, error: "supersede target not found in this session/project" });
+                        continue;
+                    }
                 }
                 if (changedBy === "model" || changedBy === "tool") {
                     // Repair obeys the same trust rules as update/insert: no trust escalation,
@@ -269,9 +288,10 @@ export class VerificationEngine {
                             : `message:${evidence[0] ?? ""}`;
                         const ins = this.store.insert({
                             projectId,
-                            sessionId: r.sessionId ?? rec.sessionId,
+                            sessionId: r.sessionId ?? rec.sessionId ?? sessionId,
                             scope: r.scope ?? rec.scope,
                             branchId: r.branchId ?? rec.branchId,
+                            originSeq: typeof r.originSeq === "number" ? r.originSeq : null,
                             category: String(r.category ?? rec.category),
                             content: String(r.content ?? ""),
                             importance: typeof r.importance === "number" ? r.importance : rec.importance,
