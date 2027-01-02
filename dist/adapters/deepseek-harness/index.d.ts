@@ -9,6 +9,7 @@ export interface DshAdapterConfig {
     projectId?: string;
 }
 export declare function dshProjectId(projectDir: string): string;
+export declare function defaultDshDataDir(): string;
 /**
  * Cordis plugin entrypoint. `ctx` is the DSH/Cordis context (structurally
  * typed to avoid a hard harness dependency).

@@ -52,10 +52,11 @@ function appendLoopWarning(decision, content, text, warning) {
     return { ...decision, content: [...base, { type: "text", text: `\n${warning}` }] };
 }
 export function dshProjectId(projectDir) {
-    const normalized = projectDir.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
-    return `dir_${sha256(normalized).slice(0, 16)}`;
+    const normalized = projectDir.replace(/\\/g, "/").replace(/\/+$/, "");
+    const key = process.platform === "win32" || process.platform === "darwin" ? normalized.toLowerCase() : normalized;
+    return `dir_${sha256(key).slice(0, 16)}`;
 }
-function defaultDshDataDir() {
+export function defaultDshDataDir() {
     const home = process.env.DSH_HOME || join(homedir(), ".dsh");
     const current = join(home, "superagent");
     if (!existsSync(current)) {

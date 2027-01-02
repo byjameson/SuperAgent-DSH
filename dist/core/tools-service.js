@@ -67,7 +67,59 @@ export class MemoryToolService {
             : Number.isFinite(configured) && configured > 0
                 ? configured
                 : 8_000;
-        return { content: truncate(JSON.stringify(payload), cap), isError };
+        const raw = JSON.stringify(payload);
+        if (raw.length <= cap)
+            return { content: raw, isError };
+        const fallback = { ok: typeof payload?.ok === "boolean" ? payload.ok : false, truncated: true, error: "response exceeded tools.maxResponseChars" };
+        if (payload && typeof payload === "object" && !Array.isArray(payload)) {
+            const obj = payload;
+            if (typeof obj.text === "string") {
+                const text = obj.text;
+                const marker = "\n...[truncated by tools.maxResponseChars]";
+                const serialized = (n) => JSON.stringify({ ...obj, text: text.slice(0, n) + (n < text.length ? marker : ""), truncated: true });
+                let lo = 0;
+                let hi = text.length;
+                let best = -1;
+                while (lo <= hi) {
+                    const mid = (lo + hi) >> 1;
+                    const candidate = serialized(mid);
+                    if (candidate.length <= cap) {
+                        best = mid;
+                        lo = mid + 1;
+                    }
+                    else {
+                        hi = mid - 1;
+                    }
+                }
+                if (best >= 0)
+                    return { content: serialized(best), isError };
+            }
+            if (Array.isArray(obj.results)) {
+                const results = obj.results;
+                const serialized = (count) => JSON.stringify({ ...obj, results: results.slice(0, count), omitted: Math.max(0, results.length - count), truncated: true });
+                let lo = 0;
+                let hi = results.length;
+                let best = -1;
+                while (lo <= hi) {
+                    const mid = (lo + hi) >> 1;
+                    const candidate = serialized(mid);
+                    if (candidate.length <= cap) {
+                        best = mid;
+                        lo = mid + 1;
+                    }
+                    else {
+                        hi = mid - 1;
+                    }
+                }
+                if (best >= 0)
+                    return { content: serialized(best), isError };
+            }
+        }
+        const fallbackRaw = JSON.stringify(fallback);
+        if (fallbackRaw.length <= cap)
+            return { content: fallbackRaw, isError };
+        // Even a very small cap must return syntactically valid JSON.
+        return { content: raw.length <= JSON.stringify({ ok: false, truncated: true }).length ? raw : JSON.stringify({ ok: false, truncated: true }), isError };
     }
     memory(input, ctx) {
         const ops = Array.isArray(input?.ops) ? input.ops.slice(0, 50) : [];

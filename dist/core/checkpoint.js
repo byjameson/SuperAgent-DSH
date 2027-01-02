@@ -33,9 +33,12 @@ export class CheckpointManager {
         this.store = store;
         this.now = options?.now ?? (() => Date.now());
     }
-    scopeRecords(projectId, sessionId, branchId) {
-        const projectAndGlobal = this.store.list({ projectId, sessionId: null, statuses: ["active", "unresolved"] }, { limit: 5000 });
-        const branchLocal = this.store.list({ projectId, sessionId, branchId, scope: "session", statuses: ["active", "unresolved"] }, { limit: 5000 });
+    scopeRecords(projectId, sessionId, branchId, allStatuses = false) {
+        const statuses = allStatuses
+            ? ["active", "unresolved", "archived", "superseded", "invalidated"]
+            : ["active", "unresolved"];
+        const projectAndGlobal = this.store.list({ projectId, sessionId: null, statuses }, { limit: 5000 });
+        const branchLocal = this.store.list({ projectId, sessionId, branchId, scope: "session", statuses }, { limit: 5000 });
         const map = new Map();
         for (const r of [...projectAndGlobal, ...branchLocal]) {
             if (r.scope === "project" || r.scope === "global" || (r.scope === "session" && r.branchId === branchId))
@@ -45,7 +48,9 @@ export class CheckpointManager {
     }
     create(input) {
         const branchId = input.branchId ?? input.sessionId;
-        const records = this.scopeRecords(input.projectId, input.sessionId, branchId);
+        // Snapshot terminal records too: a record archived before the checkpoint could otherwise be
+        // reactivated afterwards and survive rollback incorrectly.
+        const records = this.scopeRecords(input.projectId, input.sessionId, branchId, true);
         const snapshot = { records };
         const id = newId("cp");
         const createdAt = this.now();
@@ -153,10 +158,13 @@ export class CheckpointManager {
             const boundaryMessageId = typeof input.boundary?.messageID === "string" ? input.boundary.messageID : "";
             const boundaryType = String(input.boundary?.type ?? "").toLowerCase();
             let boundarySeq = null;
+            let boundaryReceivedAt = null;
             if (boundaryMessageId) {
-                const jm = this.db.get("SELECT seq, session_id FROM messages WHERE message_id = ?", boundaryMessageId);
-                if (jm && jm.session_id === input.fromSessionId)
+                const jm = this.db.get("SELECT seq, session_id, received_at FROM messages WHERE message_id = ?", boundaryMessageId);
+                if (jm && jm.session_id === input.fromSessionId) {
                     boundarySeq = jm.seq;
+                    boundaryReceivedAt = jm.received_at;
+                }
             }
             let oldRecords = null;
             let boundaryApplied = "";
@@ -184,7 +192,14 @@ export class CheckpointManager {
                 oldRecords = this.store.list({ projectId: input.projectId, sessionId: input.fromSessionId, branchId: oldBranch, scope: "session", statuses: ["active", "unresolved"] }, { limit: 5000 });
                 if (boundaryMessageId && boundarySeq !== null) {
                     const before = boundaryType !== "through" && boundaryType !== "after";
-                    oldRecords = oldRecords.filter((r) => r.originSeq === null || (before ? r.originSeq < boundarySeq : r.originSeq <= boundarySeq));
+                    oldRecords = oldRecords.filter((r) => {
+                        if (r.originSeq !== null)
+                            return before ? r.originSeq < boundarySeq : r.originSeq <= boundarySeq;
+                        if (!before || boundaryReceivedAt === null)
+                            return !before;
+                        // originSeq-less records (direct API/import) created after the boundary message must not leak.
+                        return r.createdAt < boundaryReceivedAt;
+                    });
                 }
             }
             let copied = 0;

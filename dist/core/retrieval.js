@@ -141,6 +141,7 @@ export class RetrievalEngine {
                 limit: Math.min(autoLimit, maxRecords),
                 taskSelection,
                 focusedIds: autoOpts.focusedIds,
+                skipStructural: true,
             });
             for (const hit of auto.results) {
                 const rec = activeById.get(hit.record.id) ?? hit.record;
@@ -354,12 +355,15 @@ export class RetrievalEngine {
         const focusedSet = new Set(opts.focusedIds ?? []);
         // 1) Structural pass. In focused mode only pinned + already-selected focused ids
         //    qualify; unrelated Goals/active tasks are not injected just for existing.
-        const structural = this.store.list(filter, { limit: 60 });
+        const structural = opts.skipStructural ? [] : this.store.list(filter, { limit: 60 });
         // When called by buildMemoryBlock, focusedIds/pinned are already in the memory block.
         // Do not count them against the auto-retrieval limit or they can starve new search hits
         // in any selection mode (focused and legacy "all").
         const preselected = opts.focusedIds
-            ? new Set([...focusedSet, ...structural.filter((r) => r.pinned).map((r) => r.id)])
+            ? new Set([
+                ...focusedSet,
+                ...(opts.skipStructural ? [] : structural.filter((r) => r.pinned).map((r) => r.id)),
+            ])
             : new Set();
         const goalCategories = new Set(["Goals", "Subgoals"]);
         const activeTaskCategories = ["In Progress", "TODO", "Blockers", "Next Steps", "User Instructions", "Hard Constraints", "Forbidden Actions"];

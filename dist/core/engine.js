@@ -270,7 +270,24 @@ export class MemoryEngine {
                     deny("repair", raw.id);
                     continue;
                 }
-                const repairOp = raw;
+                let repairOp = raw;
+                const supersedeTarget = repairOp.patch && typeof repairOp.patch === "object"
+                    ? repairOp.patch.supersededBy
+                    : undefined;
+                if (repairOp.action === "supersede" && typeof supersedeTarget === "string" && supersedeTarget && !visibleRecord(supersedeTarget)) {
+                    results.push({ ok: false, op: "repair", id: repairOp.id, error: "supersede target not found in this session/project" });
+                    continue;
+                }
+                if (repairOp.patch && typeof repairOp.patch === "object" && "fileRefs" in repairOp.patch) {
+                    const patch = { ...repairOp.patch };
+                    patch.fileRefs = this.resolveAndTrackFileRefs(context.projectId, patch.fileRefs, projectDir);
+                    repairOp = { ...repairOp, patch: patch };
+                }
+                if (repairOp.newRecord && typeof repairOp.newRecord === "object" && "fileRefs" in repairOp.newRecord) {
+                    const newRecord = { ...repairOp.newRecord };
+                    newRecord.fileRefs = this.resolveAndTrackFileRefs(context.projectId, newRecord.fileRefs, projectDir);
+                    repairOp = { ...repairOp, newRecord };
+                }
                 const r = this.repair(context.projectId, [repairOp], context.actor, context.sessionId ?? null);
                 const first = r[0];
                 results.push({ ok: first?.ok ?? false, op: "repair", id: first?.id, record: first?.recordId ? this.memory.get(first.recordId) : undefined, error: first?.error });

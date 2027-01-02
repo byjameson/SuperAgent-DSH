@@ -9,7 +9,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { name as ADAPTER_NAME } from "./index.js";
+import { defaultDshDataDir, name as ADAPTER_NAME } from "./index.js";
 import { readNearestPackageVersion } from "../../core/version.js";
 export const DSH_PACKAGE_NAME = "superagent-dsh";
 function writeNoBom(path, content) {
@@ -27,7 +27,7 @@ export function writeDshPluginPackage(targetDir, options = {}) {
     const dir = resolve(targetDir);
     mkdirSync(dir, { recursive: true });
     const entry = resolve(options.engineEntry ?? defaultBuiltAdapterEntry());
-    const dataDir = resolve(options.dataDir ?? process.env.ADAPTIVE_MEMORY_DIR ?? join(dir, "data"));
+    const dataDir = resolve(options.dataDir ?? process.env.ADAPTIVE_MEMORY_DIR ?? defaultDshDataDir());
     const pkg = {
         name: DSH_PACKAGE_NAME,
         version: readNearestPackageVersion(import.meta.url),

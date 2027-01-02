@@ -119,7 +119,9 @@ export class VerificationEngine {
         // 3) duplicates
         const byHash = new Map();
         for (const rec of active) {
-            const key = `${rec.scope}|${rec.branchId}|${rec.contentHash}`;
+            const key = rec.scope === "session"
+                ? `${rec.scope}|${rec.branchId}|${rec.sessionId ?? ""}|${rec.contentHash}`
+                : `${rec.scope}|${rec.branchId}|${rec.contentHash}`;
             const arr = byHash.get(key) ?? [];
             arr.push(rec);
             byHash.set(key, arr);

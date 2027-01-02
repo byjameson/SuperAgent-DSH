@@ -375,7 +375,8 @@ export class MemoryStore {
     }
     search(query, filter, opts) {
         const now = opts?.now ?? this.now();
-        const limit = Math.max(1, Math.min(100, opts?.limit ?? 12));
+        const limit = Math.max(1, Math.min(500, opts?.limit ?? 12));
+        const candidateLimit = Math.max(80, Math.min(500, limit * 4));
         const trimmed = (query ?? "").trim();
         const filterSql = this.buildFilter(filter);
         let results = [];
@@ -384,7 +385,7 @@ export class MemoryStore {
             if (ftsQuery) {
                 try {
                     const rows = this.db.all(`SELECT m.*, bm25(memories_fts) AS rank FROM memories_fts JOIN memories m ON m.id = memories_fts.memory_id
-             WHERE memories_fts MATCH ? ${filterSql.sql ? `AND ${filterSql.sql.replace(/^WHERE /, "")}` : ""} ORDER BY rank LIMIT 80`, ftsQuery, ...filterSql.params);
+             WHERE memories_fts MATCH ? ${filterSql.sql ? `AND ${filterSql.sql.replace(/^WHERE /, "")}` : ""} ORDER BY rank LIMIT ?`, ftsQuery, ...filterSql.params, candidateLimit);
                     results = rows.map((row) => ({
                         record: rowToRecord(row),
                         score: scoreRecord(rowToRecord(row), { ftsRank: row.rank, now }),
@@ -397,7 +398,7 @@ export class MemoryStore {
             }
             if (results.length === 0) {
                 const like = `%${trimmed.replace(/[%_]/g, " ")}%`;
-                const rows = this.db.all(`SELECT m.* FROM memories m ${filterSql.sql} ${filterSql.sql ? "AND" : "WHERE"} (m.content LIKE ? COLLATE NOCASE OR m.category LIKE ? COLLATE NOCASE) ORDER BY m.updated_at DESC LIMIT 80`, ...filterSql.params, like, like);
+                const rows = this.db.all(`SELECT m.* FROM memories m ${filterSql.sql} ${filterSql.sql ? "AND" : "WHERE"} (m.content LIKE ? COLLATE NOCASE OR m.category LIKE ? COLLATE NOCASE) ORDER BY m.updated_at DESC LIMIT ?`, ...filterSql.params, like, like, candidateLimit);
                 results = rows.map((row) => ({
                     record: rowToRecord(row),
                     score: scoreRecord(rowToRecord(row), { now, likeMatch: true }),

@@ -103,6 +103,8 @@ export interface AutoRetrievalInput {
     taskSelection?: TaskSelectionMode;
     /** Record ids already selected as the focused task chain (pinned/current/linked/goals/guardrails). */
     focusedIds?: string[];
+    /** Skip the structural pinned/goal/active-task pass (used by buildMemoryBlock which selects those itself). */
+    skipStructural?: boolean;
 }
 export interface TrustContext {
     actor: "model" | "user" | "system" | "tool" | "adapter";

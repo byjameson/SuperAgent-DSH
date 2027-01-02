@@ -13,6 +13,8 @@ export interface AutoRetrievalOptions {
     /** "focused" structurally includes only pinned + already-selected focused ids; keyword search still applies. */
     taskSelection?: TaskSelectionMode;
     focusedIds?: string[];
+    /** Skip the structural pinned/goal/active-task pass (buildMemoryBlock selects those itself). */
+    skipStructural?: boolean;
 }
 export interface AutoRetrievalResult {
     results: Array<{
