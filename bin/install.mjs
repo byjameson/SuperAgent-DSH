@@ -5,7 +5,21 @@
  */
 import { spawnSync } from "node:child_process";
 
-const quoteArg = (value) => (/[\s"]/u.test(value) ? `"${value.replace(/"/g, '\\"')}"` : value);
+function runCommand(command, commandArgs) {
+  const useCmd =
+    process.platform === "win32" &&
+    (/\.(cmd|bat)$/i.test(command) || (!/[\\/]/.test(command) && !/\.[A-Za-z0-9]+$/.test(command)));
+  if (useCmd) {
+    const quote = (value) => `"${String(value).replace(/"/g, '""').replace(/%/g, "%%")}"`;
+    const line = `"${[command, ...commandArgs].map(quote).join(" ")}"`;
+    return spawnSync(process.env.ComSpec || "cmd.exe", ["/d", "/s", "/c", line], {
+      stdio: "inherit",
+      windowsVerbatimArguments: true,
+    });
+  }
+  return spawnSync(command, commandArgs, { stdio: "inherit" });
+}
+
 const args = process.argv.slice(2);
 if (args.includes("--help") || args.includes("-h")) {
   console.log("Usage: npx superagent-dsh [--profile web] [--dsh <path>]");
@@ -18,10 +32,7 @@ const arg = (name, fallback) => {
 };
 const profile = arg("profile", "web");
 const dshBin = arg("dsh", process.env.DSH_BIN || "dsh");
-const r = spawnSync(
-  [quoteArg(dshBin), "plugin", "--profile", quoteArg(profile), "add", "superagent-dsh"].join(" "),
-  { stdio: "inherit", shell: true },
-);
+const r = runCommand(dshBin, ["plugin", "--profile", profile, "add", "superagent-dsh"]);
 if ((r.status ?? 1) !== 0) {
   console.error("SuperAgent-DSH install failed. Ensure the real DeepSeek Harness CLI is on PATH (or pass --dsh <path>) and pnpm is installed.");
   process.exit(r.status ?? 1);
