@@ -150,7 +150,43 @@ export class CheckpointManager {
          SELECT ?, project_id, ?, ?, next_seq, ?, ? FROM sessions WHERE session_id = ? ON CONFLICT(session_id) DO NOTHING`, input.toSessionId, input.toSessionId, input.fromSessionId, now, now, input.fromSessionId);
             // If the parent session was never journaled, create the child row anyway.
             this.db.run("INSERT OR IGNORE INTO sessions(session_id, project_id, branch_id, parent_session_id, next_seq, created_at, updated_at) VALUES(?, ?, ?, ?, 0, ?, ?)", input.toSessionId, input.projectId, input.toSessionId, input.fromSessionId, now, now);
-            const oldRecords = this.store.list({ projectId: input.projectId, sessionId: input.fromSessionId, branchId: oldBranch, scope: "session", statuses: ["active", "unresolved"] }, { limit: 5000 });
+            const boundaryMessageId = typeof input.boundary?.messageID === "string" ? input.boundary.messageID : "";
+            const boundaryType = String(input.boundary?.type ?? "").toLowerCase();
+            let boundarySeq = null;
+            if (boundaryMessageId) {
+                const jm = this.db.get("SELECT seq, session_id FROM messages WHERE message_id = ?", boundaryMessageId);
+                if (jm && jm.session_id === input.fromSessionId)
+                    boundarySeq = jm.seq;
+            }
+            let oldRecords = null;
+            let boundaryApplied = "";
+            if (boundaryMessageId) {
+                const checkpoints = this.list(input.fromSessionId);
+                let chosen;
+                if (boundaryType === "through" || boundaryType === "after") {
+                    // State after the boundary prompt == snapshot taken before the next prompt.
+                    if (boundarySeq !== null)
+                        chosen = checkpoints.find((c) => c.seq !== null && c.seq > boundarySeq);
+                }
+                else {
+                    chosen = [...checkpoints].reverse().find((c) => c.messageId === boundaryMessageId);
+                    if (!chosen && boundarySeq !== null)
+                        chosen = [...checkpoints].reverse().find((c) => c.seq !== null && c.seq <= boundarySeq);
+                }
+                if (chosen) {
+                    const snapshot = chosen.memorySnapshot;
+                    const snapRecords = Array.isArray(snapshot?.records) ? snapshot.records : [];
+                    oldRecords = snapRecords.filter((r) => r.scope === "session" && r.branchId === oldBranch && (r.status === "active" || r.status === "unresolved"));
+                    boundaryApplied = `checkpoint:${chosen.id}`;
+                }
+            }
+            if (!oldRecords) {
+                oldRecords = this.store.list({ projectId: input.projectId, sessionId: input.fromSessionId, branchId: oldBranch, scope: "session", statuses: ["active", "unresolved"] }, { limit: 5000 });
+                if (boundaryMessageId && boundarySeq !== null) {
+                    const before = boundaryType !== "through" && boundaryType !== "after";
+                    oldRecords = oldRecords.filter((r) => r.originSeq === null || (before ? r.originSeq < boundarySeq : r.originSeq <= boundarySeq));
+                }
+            }
             let copied = 0;
             for (const r of oldRecords) {
                 this.store.insert({
@@ -176,7 +212,7 @@ export class CheckpointManager {
                 }, { changedBy: "system", reason: `fork: copied from session ${input.fromSessionId} (${r.id})` });
                 copied++;
             }
-            this.db.run("INSERT INTO metric_events(ts, kind, session_id, project_id, data_json) VALUES(?, 'session_fork', ?, ?, ?)", now, input.toSessionId, input.projectId, JSON.stringify({ from: input.fromSessionId, copied }));
+            this.db.run("INSERT INTO metric_events(ts, kind, session_id, project_id, data_json) VALUES(?, 'session_fork', ?, ?, ?)", now, input.toSessionId, input.projectId, JSON.stringify({ from: input.fromSessionId, copied, boundary: input.boundary ?? null, boundaryApplied: boundaryApplied || null }));
             return { copied };
         });
     }

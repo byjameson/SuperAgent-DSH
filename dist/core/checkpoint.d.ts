@@ -39,6 +39,10 @@ export declare class CheckpointManager {
         toSessionId: string;
         projectId: string;
         now?: number;
+        boundary?: {
+            type?: string;
+            messageID?: string;
+        };
     }): {
         copied: number;
     };

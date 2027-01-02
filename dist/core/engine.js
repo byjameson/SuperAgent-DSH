@@ -1,4 +1,4 @@
-import { existsSync, renameSync, unlinkSync } from "node:fs";
+import { chmodSync, existsSync, renameSync, unlinkSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import { lookupPricing, resolveConfig } from "./config.js";
 import { ArchiveStore } from "./archive.js";
@@ -82,6 +82,14 @@ export class MemoryEngine {
         const tmp = `${target}.tmp-${process.pid}-${Date.now()}`;
         try {
             this.db.exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`);
+            if (process.platform !== "win32") {
+                try {
+                    chmodSync(tmp, 0o600);
+                }
+                catch {
+                    // best-effort permission hardening
+                }
+            }
             // Remove stale sidecars from an older backup at the same path, then atomically replace it.
             for (const p of [`${target}-wal`, `${target}-shm`]) {
                 try {
@@ -206,9 +214,10 @@ export class MemoryEngine {
     }
     /** Resolves relative file refs against the project directory and registers current file hashes. */
     resolveAndTrackFileRefs(projectId, fileRefs, projectDir) {
-        if (!fileRefs)
-            return fileRefs;
-        return fileRefs.map((ref) => {
+        if (fileRefs === undefined || fileRefs === null)
+            return undefined;
+        const refs = (Array.isArray(fileRefs) ? fileRefs : typeof fileRefs === "string" ? [fileRefs] : []).filter((r) => typeof r === "string" && r.trim().length > 0);
+        return refs.map((ref) => {
             const abs = isAbsolute(ref) || !projectDir ? ref : resolve(projectDir, ref);
             try {
                 if (this.cfg.environment.trackToolFiles && existsSync(abs))

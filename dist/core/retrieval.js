@@ -294,7 +294,7 @@ export class RetrievalEngine {
         }
         else {
             // Legacy "all" selection: pinned -> auto-retrieval -> Goals/Subgoals -> importance/trust fill.
-            addAutoRetrievalHits({});
+            addAutoRetrievalHits({ focusedIds: [...chosenIds] });
             const goals = active
                 .filter((r) => !r.pinned && !chosenIds.has(r.id) && (r.category === "Goals" || r.category === "Subgoals") && passesCategory(r))
                 .sort(compareRecords);
@@ -356,8 +356,11 @@ export class RetrievalEngine {
         //    qualify; unrelated Goals/active tasks are not injected just for existing.
         const structural = this.store.list(filter, { limit: 60 });
         // When called by buildMemoryBlock, focusedIds/pinned are already in the memory block.
-        // Do not count them against the auto-retrieval limit or they can starve new search hits.
-        const preselected = focusedMode && opts.focusedIds ? new Set([...focusedSet, ...structural.filter((r) => r.pinned).map((r) => r.id)]) : new Set();
+        // Do not count them against the auto-retrieval limit or they can starve new search hits
+        // in any selection mode (focused and legacy "all").
+        const preselected = opts.focusedIds
+            ? new Set([...focusedSet, ...structural.filter((r) => r.pinned).map((r) => r.id)])
+            : new Set();
         const goalCategories = new Set(["Goals", "Subgoals"]);
         const activeTaskCategories = ["In Progress", "TODO", "Blockers", "Next Steps", "User Instructions", "Hard Constraints", "Forbidden Actions"];
         for (const r of structural) {

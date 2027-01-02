@@ -173,6 +173,14 @@ function markSessionProcessed(engine, sessionId) {
         engine.markInFlight(needInFlight, `dsh:${sessionId}:turn-end`);
     engine.markProcessed(ids);
 }
+function markSessionUncertain(engine, sessionId, reason) {
+    const messages = engine.journal.listMessages(sessionId);
+    const ids = messages
+        .filter((m) => ["received", "queued", "in_flight", "provider_accepted", "failed", "delivery_unknown"].includes(m.state))
+        .map((m) => m.messageId);
+    if (ids.length)
+        engine.journal.markDeliveryUnknown(ids, reason);
+}
 /**
  * Cordis plugin entrypoint. `ctx` is the DSH/Cordis context (structurally
  * typed to avoid a hard harness dependency).
@@ -190,6 +198,15 @@ export function apply(ctx, rawConfig = {}) {
         engine = new MemoryEngine({ dataDir, configPath });
     }
     catch {
+        return;
+    }
+    if (!engine.cfg.enabled) {
+        try {
+            engine.close();
+        }
+        catch {
+            // ignore
+        }
         return;
     }
     const activeEngine = engine;
@@ -250,10 +267,11 @@ export function apply(ctx, rawConfig = {}) {
                     try {
                         if (!activeEngine.cfg.memoryInjection.enabled)
                             return "";
-                        const promptCwd = typeof promptContext?.session?.header?.cwd === "string"
-                            ? promptContext.session.header.cwd
-                            : typeof promptContext?.session?.meta?.cwd === "string"
-                                ? promptContext.session.meta.cwd
+                        const promptSession = promptContext?.session ?? promptContext?.agent?.session;
+                        const promptCwd = typeof promptSession?.header?.cwd === "string"
+                            ? promptSession.header.cwd
+                            : typeof promptSession?.meta?.cwd === "string"
+                                ? promptSession.meta.cwd
                                 : undefined;
                         const b = activeEngine.retrieval.buildMemoryBlock({
                             projectId: projectIdFor(promptCwd),
@@ -313,7 +331,7 @@ export function apply(ctx, rawConfig = {}) {
                     // history retrieve/search results are explicit on-demand archive reads. Compressing them
                     // again causes a retrieve -> recompress -> retrieve loop (same protection as OpenCode).
                     const isProtected = isProtectedToolName(tool, activeEngine.cfg.context.protectedToolOutputs ?? []);
-                    if (!activeEngine.cfg.dsh.compressToolOutputs || isProtected || !decision || decision.kind !== "accept") {
+                    if (!activeEngine.cfg.retention.archiveMessages || !activeEngine.cfg.dsh.compressToolOutputs || isProtected || !decision || decision.kind !== "accept") {
                         return warning ? appendLoopWarning(decision, content, text, warning.text) : decision;
                     }
                     if (!text || text.length <= activeEngine.cfg.dsh.compressToolOutputChars) {
@@ -419,6 +437,8 @@ export function apply(ctx, rawConfig = {}) {
                     toolNamesByCall.get(key) ??
                     "tool");
                 toolNamesByCall.delete(key);
+                if (!activeEngine.cfg.retention.archiveMessages)
+                    return;
                 if (isProtectedToolName(toolName, activeEngine.cfg.context.protectedToolOutputs ?? []))
                     return;
                 const id = `out_${sha256(`${sessionId}|${callId}`).slice(0, 20)}`;
@@ -439,7 +459,18 @@ export function apply(ctx, rawConfig = {}) {
                 return;
             }
             if (event.type === "turn/end") {
-                markSessionProcessed(activeEngine, sessionId);
+                const reasonRaw = event.data?.reason;
+                const reason = typeof reasonRaw === "string"
+                    ? reasonRaw
+                    : typeof reasonRaw === "object" && reasonRaw
+                        ? String(reasonRaw.kind ?? reasonRaw.type ?? reasonRaw.code ?? "")
+                        : "";
+                if (/error|fail|abort|interrupt|cancel/i.test(reason)) {
+                    markSessionUncertain(activeEngine, sessionId, `turn ended: ${reason.slice(0, 200)}`);
+                }
+                else {
+                    markSessionProcessed(activeEngine, sessionId);
+                }
             }
         }
         catch (err) {

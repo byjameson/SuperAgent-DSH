@@ -206,6 +206,14 @@ export class VerificationEngine {
                         }
                         nr.trust = "model";
                         nr.pinned = false;
+                        // Model/tool repairs must not move a record into another project/session/branch.
+                        delete nr.scope;
+                        delete nr.sessionId;
+                        delete nr.session_id;
+                        delete nr.branchId;
+                        delete nr.branch_id;
+                        delete nr.projectId;
+                        delete nr.project_id;
                         next.newRecord = nr;
                     }
                     op = next;
@@ -274,11 +282,14 @@ export class VerificationEngine {
                             taskId: r.taskId ?? rec.taskId,
                             relatedIds: Array.isArray(r.relatedIds) ? r.relatedIds : undefined,
                             fileRefs: Array.isArray(r.fileRefs) ? r.fileRefs : rec.fileRefs,
+                            dedupe: false,
                         }, { changedBy, reason: `repair: supersede ${rec.id} [evidence: ${evidence.join(",")}]` });
                         newId = ins.record.id;
                     }
                     if (!newId)
                         throw new Error("supersede requires newRecord or patch.supersededBy");
+                    if (newId === op.id)
+                        throw new Error("supersede target must differ from the old memory");
                     updated = this.store.supersede(op.id, newId, { changedBy });
                     repairedId = newId;
                 }

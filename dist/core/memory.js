@@ -261,7 +261,7 @@ export class MemoryStore {
     }
     supersede(oldId, newId, opts) {
         if (oldId === newId)
-            return this.get(oldId);
+            return undefined;
         const old = this.get(oldId);
         const replacement = this.get(newId);
         if (!old || !replacement)
@@ -479,12 +479,14 @@ export class MemoryStore {
                 let newId = op.newId;
                 let created;
                 if (!newId && op.record) {
-                    const ins = this.insert({ ...op.record, projectId: op.record.projectId ?? projectId, sessionId: op.record.sessionId ?? sessionId }, { changedBy });
+                    const ins = this.insert({ ...op.record, projectId: op.record.projectId ?? projectId, sessionId: op.record.sessionId ?? sessionId, dedupe: false }, { changedBy });
                     newId = ins.record.id;
                     created = ins.created;
                 }
                 if (!newId)
                     return { ok: false, op: op.op, id: op.oldId, error: "supersede needs newId or record" };
+                if (newId === op.oldId)
+                    return { ok: false, op: op.op, id: op.oldId, error: "supersede target must differ from the old memory" };
                 const r = this.supersede(op.oldId, newId, { changedBy });
                 return r
                     ? { ok: true, op: op.op, id: r.id, created, record: r, relatedId: newId }

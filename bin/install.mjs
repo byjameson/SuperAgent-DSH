@@ -10,10 +10,16 @@ function runCommand(command, commandArgs) {
     process.platform === "win32" &&
     (/\.(cmd|bat)$/i.test(command) || (!/[\\/]/.test(command) && !/\.[A-Za-z0-9]+$/.test(command)));
   if (useCmd) {
-    const quote = (value) => `"${String(value).replace(/"/g, '""').replace(/%/g, "%%")}"`;
-    const line = `"${[command, ...commandArgs].map(quote).join(" ")}"`;
-    return spawnSync(process.env.ComSpec || "cmd.exe", ["/d", "/s", "/c", line], {
+    const env = { ...process.env, SUPERAGENT_INSTALL_CMD: command };
+    const argRefs = commandArgs.map((arg, i) => {
+      const key = `SUPERAGENT_INSTALL_ARG_${i}`;
+      env[key] = arg;
+      return `"%${key}%"`;
+    });
+    const line = `"%SUPERAGENT_INSTALL_CMD%"${argRefs.length ? " " + argRefs.join(" ") : ""}`;
+    return spawnSync(process.env.ComSpec || "cmd.exe", ["/d", "/s", "/c", `"${line}"`], {
       stdio: "inherit",
+      env,
       windowsVerbatimArguments: true,
     });
   }

@@ -88,11 +88,11 @@ export class MemoryToolService {
         }
         const normalized = normalizeMemoryOps(ops).map((op) => {
             // Long-term memory written through the tool is project-scoped unless the model explicitly asks for session/global scope.
-            const withDefaultScope = (rec) => {
+            const withOriginSeq = (rec) => {
                 if (!rec || typeof rec !== "object")
                     return rec;
                 const r = rec;
-                const out = r.scope === undefined ? { ...r, scope: "project" } : { ...r };
+                const out = { ...r };
                 // originSeq is internal provenance for checkpoint rollback; never trust a tool-provided value.
                 delete out.originSeq;
                 delete out.origin_seq;
@@ -100,12 +100,20 @@ export class MemoryToolService {
                     out.originSeq = latestSeq;
                 return out;
             };
+            const withDefaultScope = (rec) => {
+                const stamped = withOriginSeq(rec);
+                if (!stamped || typeof stamped !== "object")
+                    return stamped;
+                const r = stamped;
+                return r.scope === undefined ? { ...r, scope: "project" } : r;
+            };
             if (op && typeof op === "object") {
                 const copy = { ...op };
                 if (copy.record)
                     copy.record = withDefaultScope(copy.record);
+                // repair newRecord inherits the old record's scope/session/branch in verification.
                 if (copy.newRecord)
-                    copy.newRecord = withDefaultScope(copy.newRecord);
+                    copy.newRecord = withOriginSeq(copy.newRecord);
                 return copy;
             }
             return op;
@@ -322,6 +330,15 @@ export function normalizeMemoryOps(ops) {
         return op;
     });
 }
+function toStringList(value) {
+    if (value === undefined)
+        return undefined;
+    if (typeof value === "string")
+        return value.trim() ? [value] : [];
+    if (!Array.isArray(value))
+        return undefined;
+    return value.filter((v) => typeof v === "string").map((v) => v.trim()).filter(Boolean);
+}
 function normalizeRecord(rec) {
     const out = { ...rec };
     const map = {
@@ -341,6 +358,10 @@ function normalizeRecord(rec) {
             delete out[from];
         }
     }
+    if ("fileRefs" in out)
+        out.fileRefs = toStringList(out.fileRefs);
+    if ("relatedIds" in out)
+        out.relatedIds = toStringList(out.relatedIds);
     return out;
 }
 function normalizePatch(patch) {
@@ -360,5 +381,9 @@ function normalizePatch(patch) {
             delete out[from];
         }
     }
+    if ("fileRefs" in out)
+        out.fileRefs = toStringList(out.fileRefs);
+    if ("relatedIds" in out)
+        out.relatedIds = toStringList(out.relatedIds);
     return out;
 }
